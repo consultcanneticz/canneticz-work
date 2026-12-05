@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Canneticz Work</title>
+<meta name="theme-color" content="#24432f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#eef0e8;--card:#fff;--ink:#1c2a21;--mut:#69776d;--line:#d9ded2;--pri:#24432f;--mg:#2f7a4f;--g:#c4851a;--c:#5b4b9a;--bad:#b3392f;--ok:#2f7a4f}
+@media(prefers-color-scheme:dark){:root{--bg:#141a16;--card:#1e2721;--ink:#e8eee9;--mut:#9aa89e;--line:#2f3b33;--pri:#8fd0a5;--mg:#5fc08a;--g:#e0a64a;--c:#a798e6}}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:15px/1.5 'Noto Sans Thai',system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:8px;padding:12px 14px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;flex:1;color:var(--pri)}
+select,input,textarea,button{font:inherit;color:inherit}
+select,input,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+header select{width:auto;max-width:150px}
+main{padding:12px 14px;max-width:640px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.btn{border:0;background:var(--pri);color:var(--bg);padding:9px 14px;border-radius:8px;font-weight:500;cursor:pointer}
+.btn.alt{background:transparent;color:var(--pri);border:1px solid var(--pri)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn:focus-visible,.nav button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center}.sp{justify-content:space-between}
+.mut{color:var(--mut);font-size:13px}.h{font-weight:700;font-size:16px;margin:4px 0 8px}
+.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+.nav button{flex:1;border:0;background:none;padding:12px 4px;color:var(--mut);cursor:pointer;font-size:13px}
+.nav button.on{color:var(--pri);font-weight:700;box-shadow:inset 0 3px var(--pri)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal .dh{text-align:center;font-size:12px;color:var(--mut)}
+.day{aspect-ratio:1;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:3px;font-size:13px;cursor:pointer;text-align:left;display:flex;flex-direction:column;justify-content:space-between}
+.day.sel{border:2px solid var(--pri)}.day.today b{color:var(--bad)}.day.x{visibility:hidden}
+.dots{display:flex;gap:3px;flex-wrap:wrap}.dot{width:8px;height:8px;border-radius:50%}
+.r-Master{background:var(--mg)}.r-Grower{background:var(--g)}.r-Consultant{background:var(--c)}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line);margin:2px 3px 0 0}
+.st-wait{color:var(--mut)}.st-doing{color:var(--g);font-weight:700}.st-done{color:var(--ok);font-weight:700}
+.modal{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+.chk{display:inline-flex;gap:5px;align-items:center;margin:3px 10px 3px 0;font-size:14px;color:var(--ink)}.chk input{width:auto}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g3{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:6px;align-items:center}
+img.ph{width:100%;border-radius:8px;margin-top:6px;max-height:360px;object-fit:contain;background:var(--card)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--pri);color:var(--bg);padding:8px 16px;border-radius:99px;z-index:30}
+hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+</style>
+</head>
+<body>
+<header><h1>Canneticz Work</h1><span class="mut" id="whoN"></span><button class="btn sm alt" id="menuBtn">เมนู</button></header>
+<main id="app"></main>
+<nav class="nav" id="nav"></nav>
+<script>
+const AREAS=['ห้องกรีนเฮ้าส์','ห้อง Flower','ห้อง Mother','ห้องปุ๋ย','ด้านนอกโรงปลูก','ภายในโรงปลูกชั้น 1','ภายในโรงปลูกชั้น 2','ห้องน้ำ'];
+const ROLES={Master:'Master Grower',Grower:'Grower',Consultant:'Consultant'};
+const MON=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const ST={wait:'รอดำเนินการ',doing:'กำลังทำ',done:'เสร็จแล้ว'};
+const $=s=>document.querySelector(s),v=id=>document.getElementById(id).value.trim();
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addD=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return iso(d)};
+const diff=(a,b)=>Math.round((new Date(a)-new Date(b))/864e5);
+const p2=n=>String(n).padStart(2,'0');
+const fmt=s=>{if(!s)return'-';const d=new Date(s+'T00:00:00');return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+(d.getFullYear()+543)};
+const fmtT=s=>{const d=new Date(s);return fmt(iso(d))+' '+p2(d.getHours())+':'+p2(d.getMinutes())};
+const evid=(t,th)=>t.plan?'':`<div class="mut" style="margin-top:4px">รูปก่อน ${t.before?'✓':'-'} · รูปหลัง ${t.after?'✓':'-'}${t.doneAt?' · ส่งเมื่อ '+fmtT(t.doneAt):''}</div>`+(th&&(t.before||t.after)?`<div class="row" style="margin-top:6px">${[t.before,t.after].map(x=>x?`<img src="${x}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:6px">`:'').join('')}</div>`:'');
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const TODAY=iso(new Date());
+/* ====== ตั้งค่า Supabase: ใส่สองค่านี้ (Project Settings > API) ====== */
+const SUPABASE_URL='https://zhpujuryaswkhlcgkdzi.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_jyscMCLfRCDq64jlPDFEIg_r-XRMEWg';
+/* ===================================================================== */
+const COLLS=['visits','tasks','crops','logs','suppliers'];
+const configured=!!(SUPABASE_URL&&SUPABASE_ANON_KEY);
+const sb=configured?supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+let S={users:[],suppliers:[],visits:[],tasks:[],crops:[],logs:[],me:null};
+const snap={users:new Map()};COLLS.forEach(c=>snap[c]=new Map());
+let syncing=false,again=false,channel=null,authMode='in';
+const save=()=>{sync()};
+async function sync(){if(!sb||!S.me)return;if(syncing){again=true;return}syncing=true;
+ try{S.visits.forEach(x=>x.id=x.id||x.u+'_'+x.d);S.suppliers.forEach(x=>x.id=x.id||uid());
+  for(const c of COLLS){const cur=new Map(S[c].map(x=>[x.id,JSON.stringify(x)])),up=S[c].filter(x=>snap[c].get(x.id)!==cur.get(x.id)),del=[...snap[c].keys()].filter(k=>!cur.has(k));
+   if(up.length){const{error}=await sb.from('docs').upsert(up.map(x=>({coll:c,id:x.id,data:x,updated_at:new Date().toISOString()})));if(error)throw error;up.forEach(x=>snap[c].set(x.id,cur.get(x.id)))}
+   if(del.length){const{error}=await sb.from('docs').delete().eq('coll',c).in('id',del);if(error)throw error;del.forEach(k=>snap[c].delete(k))}}
+  for(const u of S.users){const j=JSON.stringify([u.name,u.role,u.admin]);if(snap.users.get(u.id)!==j){const{error}=await sb.from('profiles').update({name:u.name,role:u.role,admin:u.admin}).eq('id',u.id);if(error)throw error;snap.users.set(u.id,j)}}
+ }catch(e){toast('บันทึกไม่สำเร็จ: '+(e.message||e))}
+ syncing=false;if(again){again=false;sync()}}
+async function loadAll(){const p=await sb.from('profiles').select('*');if(p.error)throw p.error;let rows=[],i=0;
+ for(;;){const r=await sb.from('docs').select('coll,id,data').order('coll').order('id').range(i,i+999);if(r.error)throw r.error;rows=rows.concat(r.data);if(r.data.length<1000)break;i+=1000}
+ S.users=p.data.map(u=>({id:u.id,name:u.name,role:u.role,admin:u.admin}));snap.users=new Map(S.users.map(u=>[u.id,JSON.stringify([u.name,u.role,u.admin])]));
+ COLLS.forEach(c=>{S[c]=rows.filter(r=>r.coll===c).map(r=>r.data);snap[c]=new Map(S[c].map(x=>[x.id,JSON.stringify(x)]))})}
+function live(){channel=sb.channel('work')
+ .on('postgres_changes',{event:'*',schema:'public',table:'docs'},pl=>{const r=pl.eventType==='DELETE'?pl.old:pl.new,c=r&&r.coll;if(!S[c])return;
+  if(pl.eventType==='DELETE'){S[c]=S[c].filter(x=>x.id!==r.id);snap[c].delete(r.id)}
+  else{const x=pl.new.data,o=S[c].find(k=>k.id===x.id);if(!o)S[c].push(x);else{Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,x)}snap[c].set(x.id,JSON.stringify(x))}
+  render()})
+ .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>loadAll().then(render).catch(()=>{}))
+ .subscribe()}
+async function up(d){const b=await(await fetch(d)).blob(),path=S.me+'/'+uid()+'.jpg',r=await sb.storage.from('photos').upload(path,b,{contentType:'image/jpeg'});if(r.error)throw r.error;return sb.storage.from('photos').getPublicUrl(path).data.publicUrl}
+function authView(msg){const reg=authMode==='reg';$('#nav').innerHTML='';$('#whoN').textContent='';
+ $('#app').innerHTML=`<div class="card"><div class="h">${reg?'สมัครสมาชิก':'เข้าสู่ระบบ'}</div>${reg?'<label>ชื่อที่ใช้แสดง</label><input id="an" autocomplete="name">':''}<label>อีเมล</label><input id="ae" type="email" autocomplete="email"><label>รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label><input id="ap" type="password" autocomplete="${reg?'new-password':'current-password'}"><div class="row" style="margin-top:14px"><button class="btn" id="ago" style="flex:1">${reg?'สมัครสมาชิก':'เข้าสู่ระบบ'}</button></div><div class="mut" id="amsg" style="margin-top:8px">${msg||''}</div><button class="btn sm alt" id="asw" style="margin-top:10px">${reg?'มีบัญชีแล้ว? เข้าสู่ระบบ':'ยังไม่มีบัญชี? สมัครสมาชิก'}</button></div>`;
+ $('#asw').onclick=()=>{authMode=reg?'in':'reg';authView()};
+ $('#ago').onclick=async()=>{const email=v('ae'),password=document.getElementById('ap').value,m=$('#amsg');
+  if(!email||password.length<6)return m.textContent='กรอกอีเมลและรหัสผ่านอย่างน้อย 6 ตัวอักษร';
+  if(reg&&!v('an'))return m.textContent='กรุณาใส่ชื่อที่ใช้แสดง';
+  $('#ago').disabled=true;
+  const r=reg?await sb.auth.signUp({email,password,options:{data:{name:v('an')}}}):await sb.auth.signInWithPassword({email,password});
+  $('#ago').disabled=false;
+  if(r.error)return m.textContent='ไม่สำเร็จ: '+r.error.message;
+  if(reg&&!r.data.session)m.textContent='สมัครแล้ว กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ'}}
+const me=()=>S.users.find(u=>u.id===S.me)||{id:S.me,name:'',role:'Grower',admin:false};
+const un=id=>(S.users.find(u=>u.id===id)||{name:'?'}).name;
+const can=k=>{const u=me();return u.admin||(k==='assign'&&u.role==='Consultant')};
+let tab='cal',cm=new Date(),sel=TODAY,sub=null;
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
+function M(title,body,ok,label){const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="sheet" role="dialog" aria-label="${esc(title)}"><div class="row sp"><div class="h">${esc(title)}</div><button class="btn sm alt" data-x>ปิด</button></div>${body}${ok?`<div class="row" style="margin-top:14px"><button class="btn" data-ok style="flex:1">${label||'บันทึก'}</button></div>`:''}</div>`;
+ document.body.appendChild(m);const close=()=>m.remove();
+ m.onclick=e=>{if(e.target===m||e.target.dataset.x!==undefined)close()};
+ if(ok)m.querySelector('[data-ok]').onclick=()=>{if(ok(m)!==false){close();render()}};return m}
+const areaChk=(n,sel=[])=>AREAS.map(a=>`<label class="chk"><input type="checkbox" name="${n}" value="${a}" ${sel.includes(a)?'checked':''}>${a}</label>`).join('');
+const checked=(root,n)=>[...root.querySelectorAll(`[name="${n}"]:checked`)].map(x=>x.value);
+const strains=c=>[...new Set(c.trays.map(t=>t.s))];
+const cutPlan=c=>addD(c.flowerIn,63);
+const active=(c,d)=>c.flowerIn<=d&&(!c.cut||c.cut.date>=d);
+
+/* ---------- views ---------- */
+function vCal(){const y=cm.getFullYear(),mo=cm.getMonth(),first=new Date(y,mo,1).getDay(),n=new Date(y,mo+1,0).getDate();
+ let g=['อา','จ','อ','พ','พฤ','ศ','ส'].map(d=>`<div class="dh">${d}</div>`).join('')+'<div class="day x"></div>'.repeat(first);
+ for(let i=1;i<=n;i++){const d=iso(new Date(y,mo,i)),vs=S.visits.filter(x=>x.d===d);
+  g+=`<button class="day ${d===sel?'sel':''} ${d===TODAY?'today':''}" data-act="sel" data-d="${d}"><b>${i}</b><span class="dots">${vs.map(x=>`<i class="dot r-${S.users.find(u=>u.id===x.u)?.role}"></i>`).join('')}</span></button>`}
+ const vs=S.visits.filter(x=>x.d===sel);
+ const list=vs.map(x=>{const u=S.users.find(k=>k.id===x.u),ts=S.tasks.filter(t=>t.d===sel&&t.u===x.u);
+  return `<div class="card"><div class="row sp"><b><i class="dot r-${u.role}" style="display:inline-block"></i> ${esc(u.name)}</b><span class="mut">${ROLES[u.role]}</span></div>${ts.map(t=>`<div style="margin-top:6px;${t.plan?'':'cursor:pointer'}" ${t.plan?'':`data-act="task" data-id="${t.id}"`}>${esc(t.t)} ${t.by!==t.u?`<span class="mut">(${esc(un(t.by))} มอบหมาย)</span>`:''}<br>${t.a.map(a=>`<span class="tag">${a}</span>`).join('')}${t.st?` <span class="mut st-${t.st}">${ST[t.st]}</span>`:''}${evid(t,false)}</div>`).join('')||'<div class="mut">ยังไม่มีรายการงาน</div>'}</div>`}).join('')||'<div class="mut card">วันนี้ยังไม่มีใครลงตาราง</div>';
+ return `<div class="row sp"><button class="btn sm alt" data-act="mo" data-n="-1">‹</button><div class="h">${MON[mo]} ${y+543}</div><button class="btn sm alt" data-act="mo" data-n="1">›</button></div>
+ <div class="row mut" style="margin:6px 0"><i class="dot r-Master"></i>Master <i class="dot r-Grower"></i>Grower <i class="dot r-Consultant"></i>Consultant</div><div class="cal">${g}</div>
+ <div class="row sp" style="margin:14px 0 6px"><div class="h" style="margin:0">${fmt(sel)}</div><button class="btn sm" data-act="plan">ลงตารางของฉัน</button></div>${list}`}
+
+function vMine(){const u=me(),mine=u.role==='Consultant'?S.tasks.filter(t=>t.by===u.id&&t.u!==u.id):S.tasks.filter(t=>t.u===u.id&&!t.plan);
+ const grp=(l,f)=>{const a=mine.filter(f).sort((x,y)=>x.d.localeCompare(y.d));return a.length?`<div class="h">${l}</div>`+a.map(card).join(''):''};
+ const card=t=>`<div class="card" data-act="task" data-id="${t.id}" style="cursor:pointer"><div class="row sp"><b>${esc(t.t)}</b><span class="st-${t.st} mut">${ST[t.st]}</span></div><div class="mut">${fmt(t.d)}${u.role==='Consultant'?' · '+esc(un(t.u)):t.by!==u.id?' · '+esc(un(t.by))+' มอบหมาย':''}</div>${t.a.map(a=>`<span class="tag">${a}</span>`).join('')}${evid(t,u.role==='Consultant')}</div>`;
+ return `<div class="h">${u.role==='Consultant'?'งานที่มอบหมาย':'งานของฉัน'}</div>`+(grp('วันนี้',t=>t.d===TODAY&&t.st!=='done')+grp('กำลังจะถึง',t=>t.d>TODAY&&t.st!=='done')+grp('เลยกำหนด',t=>t.d<TODAY&&t.st!=='done')+grp('เสร็จแล้ว',t=>t.st==='done')||'<div class="card mut">ยังไม่มีงาน</div>')}
+
+function vFlower(){return [1,2,3].map(r=>{const cs=S.crops.filter(c=>c.rack===r&&active(c,TODAY)),tot=S.crops.filter(c=>active(c,TODAY)).flatMap(c=>c.trays).filter(t=>t.rack===r).reduce((a,t)=>a+t.c,0);
+ return `<div class="card" data-act="rack" data-r="${r}" style="cursor:pointer"><div class="row sp"><b>Rack ${r}</b><span>${tot} ต้น</span></div><div class="mut">${cs.map(c=>'Crop '+c.no).join(', ')||'ว่าง'} · 4 ถาด</div></div>`}).join('')+'<div class="mut">แตะ Rack เพื่อดูแต่ละถาด (ตีความ: 1 Rack = 4 ถาด รวม 12 ถาด)</div>'}
+
+function vCrops(){return `<div class="row sp"><div class="h">Crop</div>${can('assign')||me().role!=='Consultant'?'<button class="btn sm" data-act="newcrop">+ สร้าง Crop</button>':''}</div>`+[...S.crops].reverse().map(c=>`<div class="card" data-act="crop" data-id="${c.id}" style="cursor:pointer"><div class="row sp"><b>Crop ${esc(c.no)}</b><span class="mut">${esc(c.sup)}</span></div><div class="mut">เข้าห้อง ${fmt(c.flowerIn)} · ตัดตามแผน ${fmt(cutPlan(c))}</div><div class="mut">${c.cut?'ตัดจริงแล้ว':'ยังไม่ตัด'}${c.trims.length?' · ทริมแล้ว':''}</div></div>`).join('')}
+
+function vMore(){const b=(a,l)=>`<button class="btn alt" style="width:100%;margin-bottom:8px" data-act="${a}">${l}</button>`;
+ return `<div class="h">เมนู</div>${b('fert','บันทึกการให้ปุ๋ย / ใช้สาร')}${b('report','รายงานตัดต้น ตาก ทริม')}${can('assign')?b('assignF','มอบหมายงาน'):''}${me().admin?b('admin','จัดการระบบ (ผู้ใช้ สิทธิ์ ซัพพลายเออร์)'):''}${b('logout','ออกจากระบบ')}`}
+
+/* ---------- render ---------- */
+function render(){
+ if(!S.me)return authView();
+ $('#whoN').textContent=me().name+' · '+ROLES[me().role]+(me().admin?' · Admin':'');
+ $('#nav').innerHTML=[['cal','ปฏิทิน'],['mine','งานของฉัน'],['flower','ห้อง Flower'],['crops','ประวัติ Crop']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
+ $('#app').innerHTML={cal:vCal,mine:vMine,flower:vFlower,crops:vCrops,more:vMore}[tab]();save()}
+
+/* ---------- actions ---------- */
+function taskRow(note){return `<div class="card trow"><label>${note?'รายละเอียด':'งาน'}</label><input class="tt" placeholder="${note?'เช่น ตรวจความคืบหน้า Crop, ประชุมทีม':'เช่น ตัดต้น, ให้ปุ๋ย'}"><label>พื้นที่${note?' (ไม่บังคับ)':''}</label><div>${areaChk('a'+uid())}</div></div>`}
+function planForm(){const u=me(),note=u.role==='Consultant';
+ const m=M('ลงตาราง '+fmt(sel),`<div id="rows">${taskRow(note)}</div>${note?'':'<button class="btn sm alt" id="addr">+ เพิ่มงาน</button>'}`,m=>{
+  const rows=[...m.querySelectorAll('.trow')].map(r=>({t:r.querySelector('.tt').value.trim(),a:[...r.querySelectorAll('input[type=checkbox]:checked')].map(x=>x.value)})).filter(r=>r.t);
+  if(!rows.length&&!note){toast('กรุณากรอกงานอย่างน้อย 1 รายการ');return false}
+  if(!S.visits.some(x=>x.u===u.id&&x.d===sel))S.visits.push({u:u.id,d:sel});
+  rows.forEach(r=>S.tasks.push({id:uid(),d:sel,u:u.id,t:r.t,a:r.a,st:note?undefined:'wait',plan:note?1:undefined,by:u.id}));toast('ลงตารางแล้ว')});
+ const b=m.querySelector('#addr');if(b)b.onclick=()=>m.querySelector('#rows').insertAdjacentHTML('beforeend',taskRow(false))}
+function compress(file,cb){const img=new Image,r=new FileReader;r.onload=()=>{img.onload=()=>{let w=Math.min(1280,img.width),q=.8,url;const c=document.createElement('canvas');
+ for(let i=0;i<8;i++){c.width=w;c.height=Math.round(img.height*w/img.width);c.getContext('2d').drawImage(img,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',q);if(url.length*.75<=300*1024)break;q=Math.max(.4,q-.1);w=Math.round(w*.85)}
+ toast('กำลังอัปโหลดรูป…');up(url).then(pu=>cb(pu,Math.round(url.length*.75/1024))).catch(e=>toast('อัปโหลดรูปไม่สำเร็จ: '+(e.message||e)))};img.src=r.result};r.readAsDataURL(file)}
+function taskDetail(id){const t=S.tasks.find(x=>x.id===id),mine=t.u===S.me,c=S.crops.find(x=>x.id===t.crop);
+ const body=()=>`<div class="mut">${fmt(t.d)} · ผู้รับ ${esc(un(t.u))} · ${esc(un(t.by))} มอบหมาย</div><div>${t.a.map(a=>`<span class="tag">${a}</span>`).join('')}</div><div class="st-${t.st}" style="margin:6px 0"><b>${ST[t.st]}</b></div>${t.startAt?`<div class="mut">เริ่มงาน ${fmtT(t.startAt)}</div>`:''}${t.doneAt?`<div class="mut">ส่งงาน ${fmtT(t.doneAt)}</div>`:''}
+ <label>รูปก่อนทำ</label>${t.before?`<img class="ph" src="${t.before}" alt="รูปก่อนทำ">`:'<div class="mut">ยังไม่มีรูป</div>'}${mine&&t.st!=='done'?`<input type="file" accept="image/*" capture="environment" data-ph="before">`:''}
+ <label>รูปหลังทำ</label>${t.after?`<img class="ph" src="${t.after}" alt="รูปหลังทำ">`:'<div class="mut">ยังไม่มีรูป</div>'}${mine&&t.st!=='done'?`<input type="file" accept="image/*" capture="environment" data-ph="after">`:''}
+ ${mine&&t.st!=='done'?`<label>หมายเหตุจากผู้ทำ</label><textarea id="tn" rows="2">${esc(t.note||'')}</textarea>`:t.note?`<label>หมายเหตุจากผู้ทำ</label><div>${esc(t.note)}</div>`:''}<div class="row" style="margin-top:12px;flex-wrap:wrap">${!mine&&c?'<button class="btn alt" data-go="hist">ดูประวัติ Crop '+esc(c.no)+'</button>':''}${mine&&t.st==='wait'?'<button class="btn" data-go="doing">เริ่มงาน</button>':''}${mine&&t.st==='doing'?'<button class="btn" data-go="done">ส่งงาน / ปิดงาน</button>':''}${mine&&c?`<button class="btn alt" data-go="rep">บันทึกผล Crop ${esc(c.no)}</button>`:''}</div>`;
+ const m=M(t.t,body());const paint=()=>{m.querySelector('.sheet').lastElementChild.remove&&0};
+ const redo=()=>{const sh=m.querySelector('.sheet'),head=sh.firstElementChild.outerHTML;sh.innerHTML=head+body();bind()};
+ const bind=()=>{m.querySelector('[data-x]').onclick=()=>{m.remove();render()};
+  const tn0=m.querySelector('#tn');if(tn0)tn0.onchange=()=>{t.note=tn0.value;save()};
+  m.querySelectorAll('[data-ph]').forEach(i=>i.onchange=()=>i.files[0]&&compress(i.files[0],(u,kb)=>{t[i.dataset.ph]=u;toast('อัปโหลดรูป '+kb+' KB');save();redo()}));
+  m.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;
+   const tn=m.querySelector('#tn');if(tn)t.note=tn.value.trim();if(g==='hist'){m.remove();return cropHist(c.id)}if(g==='rep'){m.remove();return reportForm(c.id)}
+   if(g==='doing'&&!t.before)return toast('ต้องแนบรูปก่อนทำก่อนเริ่มงาน');
+   if(g==='done'&&!(t.before&&t.after))return toast('ต้องมีรูปก่อนและหลังทำครบจึงปิดงานได้');
+   t.st=g;if(g==='doing')t.startAt=new Date().toISOString();if(g==='done')t.doneAt=new Date().toISOString();save();redo()})};bind()}
+function assignForm(){const gs=S.users.filter(u=>u.role!=='Consultant');
+ M('มอบหมายงาน',`<label>รายละเอียดงาน</label><input id="at"><label>ผู้รับผิดชอบ</label><select id="au">${gs.map(u=>`<option value="${u.id}">${esc(u.name)} · ${ROLES[u.role]}</option>`).join('')}</select><label>วันที่ต้องทำ</label><input type="date" id="ad" value="${sel}"><label>Crop ที่เกี่ยวข้อง (ถ้ามี)</label><select id="ac"><option value="">-</option>${S.crops.map(c=>`<option value="${c.id}">Crop ${esc(c.no)}</option>`).join('')}</select><label>พื้นที่</label>${areaChk('aa')}`,m=>{
+  if(!v('at'))return (toast('กรุณาใส่รายละเอียดงาน'),false);
+  const u=v('au'),d=v('ad');S.tasks.push({id:uid(),d,u,t:v('at'),a:checked(m,'aa'),st:'wait',by:S.me,crop:v('ac')||undefined});
+  if(!S.visits.some(x=>x.u===u&&x.d===d))S.visits.push({u,d});toast('มอบหมายแล้ว')})}
+function rackView(r){const items=S.crops.filter(c=>active(c,TODAY)).flatMap(c=>c.trays.filter(t=>t.rack===r).map(t=>({...t,no:c.no})));
+ const tot=items.reduce((a,t)=>a+t.c,0);
+ M('Rack '+r,[1,2,3,4].map(n=>{const it=items.filter(t=>t.n===n);return `<div class="card"><b>ถาด ${n}</b> <span class="mut">(${(r-1)*4+n}/12)</span>${it.map(t=>`<div>Crop ${esc(t.no)} · ${esc(t.s)} · ${t.c} ต้น</div>`).join('')||'<div class="mut">ว่าง</div>'}</div>`}).join('')+`<b>รวม Rack ${r}: ${tot} ต้น</b>`)}
+function newCrop(){const known=[...new Set(S.crops.flatMap(c=>c.trays.map(t=>t.s)))];
+ const srow=()=>`<div class="g3 srow" style="grid-template-columns:2fr 1fr auto"><input class="sn" list="sl" placeholder="สายพันธุ์" aria-label="สายพันธุ์"><input class="sc" type="number" min="1" inputmode="numeric" placeholder="จำนวนต้น" aria-label="จำนวนต้น"><button type="button" class="btn sm alt" data-rm aria-label="ลบแถว">✕</button></div>`;
+ const m=M('สร้าง Crop',`<div class="g2"><div><label>เลข Crop</label><input id="cn"></div><div><label>ซัพพลายเออร์</label><select id="cs">${S.suppliers.map(s=>`<option>${esc(s.name)}</option>`).join('')}</select></div></div>
+ <div class="g2"><div><label>วันนัดส่งต้น</label><input type="date" id="cd" value="${TODAY}"></div><div><label>วันนำต้นเข้าห้อง Flower</label><input type="date" id="cf" value="${TODAY}"></div></div>
+ <label>Rack</label><select id="cr"><option>1</option><option>2</option><option>3</option></select>
+ <datalist id="sl">${known.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+ <div class="h" style="margin-top:14px">สายพันธุ์และจำนวนต้นในแต่ละถาด</div>
+ ${[1,2,3,4].map(n=>`<div class="card tray" data-n="${n}"><b>ถาด ${n}</b><div class="mut">ถาดเดียวมีหลายสายพันธุ์ได้ กด + เพิ่มแถว</div><div class="rows">${srow()}</div><button type="button" class="btn sm alt" data-add style="margin-top:6px">+ เพิ่มสายพันธุ์</button></div>`).join('')}
+ <div class="mut">วันตัดตามแผน = วันเข้าห้อง + 63 วัน (คำนวณอัตโนมัติ)</div>`,m=>{
+  if(!v('cn'))return (toast('กรุณาใส่เลข Crop'),false);
+  const rack=+v('cr'),trays=[];let bad=false;
+  m.querySelectorAll('.tray').forEach(tr=>{const n=+tr.dataset.n;tr.querySelectorAll('.srow').forEach(r=>{const s=r.querySelector('.sn').value.trim(),c=Math.round(+r.querySelector('.sc').value);if(!s&&!c)return;if(!s||!(c>0)){bad=true;return}trays.push({rack,n,s,c})})});
+  if(bad)return (toast('มีแถวที่กรอกไม่ครบ ต้องมีทั้งสายพันธุ์และจำนวนต้น'),false);
+  if(!trays.length)return (toast('กรอกสายพันธุ์อย่างน้อย 1 ถาด'),false);
+  S.crops.push({id:uid(),no:v('cn'),sup:v('cs'),deliver:v('cd'),flowerIn:v('cf'),rack,trays,cut:null,dry:null,ts:null,trims:[]});toast('สร้าง Crop แล้ว')});
+ m.addEventListener('click',e=>{const add=e.target.closest('[data-add]'),rm=e.target.closest('[data-rm]');
+  if(add)add.parentNode.querySelector('.rows').insertAdjacentHTML('beforeend',srow());
+  if(rm){const rows=rm.closest('.rows');if(rows.children.length>1)rm.closest('.srow').remove();else rm.closest('.srow').querySelectorAll('input').forEach(i=>i.value='')}})}
+function cropHist(id){const c=S.crops.find(x=>x.id===id),sum=k=>c.trims.reduce((a,t)=>a+Object.values(t.w).reduce((b,s)=>b+(+s[k]||0),0),0);
+ const per=strains(c).map(s=>{const f=k=>c.trims.reduce((a,t)=>a+(+(t.w[s]||{})[k]||0),0);return `<tr><td>${esc(s)}</td><td>${f('top')}</td><td>${f('pop')}</td><td>${f('waste')}</td></tr>`}).join('');
+ const fe=S.logs.filter(l=>l.pairs.some(p=>p.crop===id)),late=c.cut?diff(c.cut.date,cutPlan(c)):null;
+ M('Crop '+c.no,`<div class="card"><div>ซัพพลายเออร์: <b>${esc(c.sup)}</b>${(S.suppliers.find(x=>x.name===c.sup)||{}).phone?' · โทร '+esc(S.suppliers.find(x=>x.name===c.sup).phone):''}</div><div>วันนัดส่งต้น: ${fmt(c.deliver)}</div><div>เข้าห้อง Flower: ${fmt(c.flowerIn)} (Rack ${c.rack})</div><div>ตัดตามแผน: ${fmt(cutPlan(c))}</div><div>ตัดจริง: ${c.cut?fmt(c.cut.date)+` (${late===0?'ตรงแผน':late>0?'ช้า '+late+' วัน':'เร็ว '+(-late)+' วัน'})`:'-'}</div><div>เริ่มตาก: ${fmt(c.dry)}</div><div>เริ่มทริม: ${c.ts?fmt(c.ts.date)+' '+esc(c.ts.time):'-'}</div></div>
+ <div class="h">ต้นในแต่ละถาด</div><div class="card">${c.trays.map(t=>`<div>Rack ${t.rack} ถาด ${t.n} · ${esc(t.s)} · ${t.c} ต้น</div>`).join('')}</div>
+ <div class="h">การให้ปุ๋ย/สาร</div><div class="card">${fe.map(l=>`<div>${fmt(l.d)} · ${esc(l.item)} ${esc(l.qty)} ${esc(l.unit)}</div>`).join('')||'<span class="mut">ยังไม่มี</span>'}</div>
+ <div class="h">ผลการตัด</div><div class="card">${c.cut?Object.entries(c.cut.n).map(([s,n])=>`<div>${esc(s)}: ${n} ต้น</div>`).join('')+(c.cut.photo?`<img class="ph" src="${c.cut.photo}" alt="รูปตัดต้น">`:''):'<span class="mut">ยังไม่ตัด</span>'}</div>
+ <div class="h">ผลทริม (กรัม)</div><div class="card"><table style="width:100%"><tr><th align=left>สายพันธุ์</th><th>TOP</th><th>POP</th><th>เศษ</th></tr>${per}<tr><td><b>รวม</b></td><td><b>${sum('top')}</b></td><td><b>${sum('pop')}</b></td><td><b>${sum('waste')}</b></td></tr></table><div class="mut">ทริม ${c.trims.length} รอบ</div></div>`)}
+function fertForm(){const act=S.crops.filter(c=>c.flowerIn<=TODAY);
+ const m=M('บันทึกการให้ปุ๋ย / ใช้สาร',`<label>วันที่</label><input type="date" id="fd" value="${TODAY}"><label>ชื่อปุ๋ยหรือสาร (รวมยาฆ่าแมลง)</label><input id="fi"><div class="g3" style="margin-top:8px"><span class="mut">ปริมาณ</span><span class="mut">หน่วย</span><span></span><span></span><input id="fq" type="number" step="any"><input id="fu" value="ml"></div><label>วิธีใช้</label><input id="fm" placeholder="เช่น รดโคน, พ่นใบ">
+ <label>พื้นที่</label><select id="fa"><option>ห้องกรีนเฮ้าส์</option><option>ห้อง Flower</option></select><div id="fp"></div>`,m=>{
+  if(!v('fi'))return (toast('กรุณาใส่ชื่อปุ๋ยหรือสาร'),false);
+  const fl=v('fa')==='ห้อง Flower',pairs=fl?checked(m,'pr').map(x=>({rack:+x.split('|')[0],crop:x.split('|')[1]})):[];
+  if(fl&&!pairs.length)return (toast('เลือก Rack และ Crop อย่างน้อย 1 คู่'),false);
+  S.logs.push({id:uid(),d:v('fd'),u:S.me,item:v('fi'),qty:v('fq'),unit:v('fu'),how:v('fm'),area:v('fa'),pairs});toast('บันทึกแล้ว')});
+ const pf=()=>{const d=v('fd'),fl=v('fa')==='ห้อง Flower';m.querySelector('#fp').innerHTML=fl?'<label>Rack และ Crop ที่ได้รับ (ณ วันที่เลือก)</label>'+(S.crops.filter(c=>active(c,d)).map(c=>`<label class="chk"><input type="checkbox" name="pr" value="${c.rack}|${c.id}">Rack ${c.rack} · Crop ${esc(c.no)}</label>`).join('')||'<div class="mut">ไม่มี Crop ในห้อง ณ วันนั้น</div>'):''};
+ m.querySelector('#fa').onchange=pf;m.querySelector('#fd').onchange=pf;pf()}
+function reportForm(pre){const m=M('รายงานตัด ตาก ทริม',`<label>เลือก Crop</label><select id="rc">${S.crops.map(c=>`<option value="${c.id}" ${c.id===pre?'selected':''}>Crop ${esc(c.no)}</option>`).join('')}</select><label>ขั้นตอน</label><select id="rs"><option value="cut">ตัดต้น</option><option value="dry">เริ่มตาก</option><option value="ts">เริ่มทริม</option><option value="tr">ผลทริม</option></select><div id="rb"></div>`,m=>{
+  const c=S.crops.find(x=>x.id===v('rc')),s=v('rs'),d=v('rd'),g=k=>Object.fromEntries(strains(c).map((x,i)=>[x,m.querySelector(`[data-k="${k}${i}"]`).value]));
+  if(!d)return (toast('กรุณาเลือกวันที่'),false);
+  if(s==='cut'){const n=g('n');c.cut={date:d,n,photo:m._ph}}
+  if(s==='dry')c.dry=d;
+  if(s==='ts')c.ts={date:d,time:v('rt'),w:g('w')};
+  if(s==='tr'){const w={};strains(c).forEach((x,i)=>w[x]={top:m.querySelector(`[data-k="t${i}"]`).value||0,pop:m.querySelector(`[data-k="p${i}"]`).value||0,waste:m.querySelector(`[data-k="x${i}"]`).value||0});c.trims.push({date:d,w})}
+  const tk=S.tasks.find(t=>t.crop===c.id&&t.u===S.me&&t.st!=='done'&&s==='cut');if(tk&&tk.before&&tk.after)tk.st='done';toast('บันทึกแล้ว')});
+ const pf=()=>{const c=S.crops.find(x=>x.id===v('rc')),s=v('rs'),ss=strains(c),inp=(k,p)=>ss.map((x,i)=>`<div class="g2" style="margin-top:4px"><span>${esc(x)}</span><input type="number" step="any" data-k="${k}${i}" placeholder="${p}"></div>`).join('');
+  m.querySelector('#rb').innerHTML=`<label>วันที่${s==='cut'?'ตัดจริง':''}</label><input type="date" id="rd" value="${TODAY}">`+({cut:`<label>รูปการทำงาน</label><input type="file" accept="image/*" capture="environment" id="rp"><label>จำนวนต้นที่ตัด</label>${inp('n','ต้น')}`,dry:'',ts:`<label>เวลาเริ่มทริม</label><input type="time" id="rt" value="09:00"><label>น้ำหนักก่อนทริม (กรัม)</label>${inp('w','กรัม')}`,tr:`<div class="h" style="margin-top:10px">TOP / POP / เศษ (กรัม) ต่อสายพันธุ์</div>`+ss.map((x,i)=>`<div style="margin-top:6px">${esc(x)}</div><div class="g3" style="grid-template-columns:1fr 1fr 1fr"><input type="number" step="any" data-k="t${i}" placeholder="TOP"><input type="number" step="any" data-k="p${i}" placeholder="POP"><input type="number" step="any" data-k="x${i}" placeholder="เศษ"></div>`).join('')}[s]);
+  const rp=m.querySelector('#rp');if(rp)rp.onchange=()=>rp.files[0]&&compress(rp.files[0],(u,kb)=>{m._ph=u;toast('รูป '+kb+' KB พร้อมบันทึก')})};
+ m.querySelector('#rc').onchange=pf;m.querySelector('#rs').onchange=pf;pf()}
+function adminForm(){const body=()=>`<div class="h">ผู้ใช้และสิทธิ์</div>`+S.users.map(u=>`<div class="card"><label>ชื่อผู้ใช้</label><input data-un="${u.id}" value="${esc(u.name)}"><div class="g2" style="margin-top:8px"><select data-r="${u.id}">${Object.entries(ROLES).map(([k,l])=>`<option value="${k}" ${u.role===k?'selected':''}>${l}</option>`).join('')}</select><label class="chk"><input type="checkbox" data-a="${u.id}" ${u.admin?'checked':''}>Admin</label></div></div>`).join('')+`<div class="mut">ผู้ใช้ใหม่สมัครสมาชิกด้วยตัวเอง แล้วแอดมินมากำหนดบทบาทและสิทธิ์ที่นี่</div><div class="h" style="margin-top:14px">ซัพพลายเออร์</div>${S.suppliers.map((s,i)=>`<div class="card"><label>ชื่อ</label><input data-sf="name" data-i="${i}" value="${esc(s.name)}"><div class="g2"><div><label>เบอร์โทร</label><input data-sf="phone" data-i="${i}" value="${esc(s.phone)}"></div><div><label>หมายเหตุ</label><input data-sf="note" data-i="${i}" value="${esc(s.note)}"></div></div><button class="btn sm alt" data-sd="${i}" style="margin-top:8px">ลบ</button></div>`).join('')}<div class="row" style="margin-top:6px"><input id="ns" placeholder="ซัพพลายเออร์ใหม่"><button class="btn sm" id="nsb">เพิ่ม</button></div>`;
+ const m=M('จัดการระบบ',body()),bind=()=>{m.querySelectorAll('[data-r]').forEach(s=>s.onchange=()=>{S.users.find(u=>u.id===s.dataset.r).role=s.value;save()});
+  m.querySelectorAll('[data-un]').forEach(i=>i.onchange=()=>{const u=S.users.find(x=>x.id===i.dataset.un),val=i.value.trim();
+   if(!val||S.users.some(x=>x.id!==u.id&&x.name===val)){toast('ชื่อว่างหรือซ้ำกับผู้ใช้อื่น');i.value=u.name;return}u.name=val;save();toast('บันทึกแล้ว')});
+  m.querySelectorAll('[data-a]').forEach(s=>s.onchange=()=>{S.users.find(u=>u.id===s.dataset.a).admin=s.checked;save()});
+  m.querySelector('#nsb').onclick=()=>{const n=v('ns');if(n&&!S.suppliers.some(x=>x.name===n)){S.suppliers.push({name:n,phone:'',note:''});redo()}};
+  m.querySelectorAll('[data-sf]').forEach(inp=>inp.onchange=()=>{const i=+inp.dataset.i,s=S.suppliers[i],k=inp.dataset.sf,val=inp.value.trim();
+   if(k==='name'){if(!val||S.suppliers.some((x,j)=>j!==i&&x.name===val)){toast('ชื่อว่างหรือซ้ำกับรายอื่น');inp.value=s.name;return}S.crops.forEach(c=>{if(c.sup===s.name)c.sup=val})}
+   s[k]=val;save();toast('บันทึกแล้ว')});
+  m.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sd;if(S.crops.some(c=>c.sup===S.suppliers[i].name))return toast('ลบไม่ได้ เพราะมี Crop ใช้ซัพพลายเออร์นี้อยู่');S.suppliers.splice(i,1);redo()})},
+ redo=()=>{const sh=m.querySelector('.sheet');sh.innerHTML=sh.firstElementChild.outerHTML+body();m.querySelector('[data-x]').onclick=()=>{m.remove();render()};bind();save()};bind()}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act],[data-tab],#menuBtn');if(!t)return;
+ if(t.id==='menuBtn'){tab='more';return render()}
+ if(t.dataset.tab){tab=t.dataset.tab;return render()}
+ const a=t.dataset.act,D=t.dataset;
+ ({sel:()=>{sel=D.d;render()},mo:()=>{cm=new Date(cm.getFullYear(),cm.getMonth()+ +D.n,1);render()},plan:planForm,task:()=>taskDetail(D.id),rack:()=>rackView(+D.r),newcrop:newCrop,crop:()=>cropHist(D.id),fert:fertForm,report:()=>reportForm(),assignF:assignForm,admin:adminForm,logout:()=>sb.auth.signOut()})[a]()});
+async function enter(session){if(S.me===session.user.id)return;S.me=session.user.id;try{await loadAll();if(!channel)live();render()}catch(e){toast('โหลดข้อมูลไม่สำเร็จ: '+(e.message||e))}}
+if(!configured){$('#app').innerHTML='<div class="card"><div class="h">ยังไม่ได้เชื่อมต่อ Supabase</div><div class="mut">ใส่ SUPABASE_URL และ SUPABASE_ANON_KEY ที่ส่วนตั้งค่าใน index.html</div></div>'}
+else sb.auth.onAuthStateChange((ev,session)=>setTimeout(()=>{if(session)enter(session);else{S.me=null;if(channel){sb.removeChannel(channel);channel=null}authView()}},0));
+</script>
+</body>
+</html>
